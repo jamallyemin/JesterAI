@@ -65,7 +65,7 @@ function blockSite(reason, rating) {
         z-index: 2147483647;
         display: flex; align-items: center; justify-content: center;
         font-family: 'Share Tech Mono', 'Courier New', monospace;
-        overflow: hidden;
+        overflow-y: auto; overflow-x: hidden;
     `;
 
     overlay.innerHTML = `
@@ -96,7 +96,8 @@ function blockSite(reason, rating) {
             #jester-wrap {
                 position: relative; z-index: 10;
                 width: min(600px, 88vw);
-                margin: 0 auto;
+                margin: auto;
+                padding: 48px 0;
                 font-family: 'Share Tech Mono', 'Courier New', monospace;
             }
             .j-fadein { opacity: 0; animation: jfadein 0.4s forwards; }
