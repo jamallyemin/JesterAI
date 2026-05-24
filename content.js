@@ -36,7 +36,13 @@ const checkRegex = (url) => dangerousPatterns.some(p => p.test(url));
 
 const builtInWhiteList = [
     "google.com", "youtube.com", "github.com", "linkedin.com",
-    "stackoverflow.com", "instagram.com", "facebook.com", "netflix.com"
+    "stackoverflow.com", "instagram.com", "facebook.com", "netflix.com",
+    "wikipedia.org", "wikimedia.org", "reddit.com", "twitter.com",
+    "x.com", "microsoft.com", "apple.com", "amazon.com", "paypal.com",
+    "cloudflare.com", "mozilla.org", "holbertonschool.com", "holberton.com",
+    "discord.com", "twitch.tv", "spotify.com", "openai.com", "anthropic.com",
+    "notion.so", "figma.com", "medium.com", "substack.com", "wordpress.com",
+    "gitlab.com", "bitbucket.org", "npmjs.com", "pypi.org"
 ];
 
 const matchesDomain = (host, domain) => host === domain || host.endsWith("." + domain);
@@ -45,47 +51,178 @@ function blockSite(reason, rating) {
     const host = (window.location.hostname || "Local File").replace(/^www\./, "");
     window.stop();
 
+    const threatPct = Math.round((rating / 10) * 100);
+    const blockedUrl = window.location.href.length > 60
+        ? window.location.href.slice(0, 60) + "…"
+        : window.location.href;
+
     const overlay = document.createElement("div");
     overlay.id = "jester-overlay";
     overlay.style.cssText = `
         position: fixed; top: 0; left: 0;
         width: 100vw; height: 100vh;
-        background: #000; color: #ff3e3e;
-        z-index: 2147483647; display: flex;
-        align-items: center; justify-content: center;
-        font-family: 'Segoe UI', sans-serif;
+        background: #000;
+        z-index: 2147483647;
+        display: flex; align-items: center; justify-content: center;
+        font-family: 'Share Tech Mono', 'Courier New', monospace;
+        overflow: hidden;
     `;
 
-    const container = document.createElement("div");
-    container.style.cssText = "border:2px solid #ff3e3e; padding:40px; text-align:center; max-width:600px;";
+    overlay.innerHTML = `
+        <style>
+            @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Share+Tech+Mono&display=swap');
+            #jester-overlay * { box-sizing: border-box; margin: 0; padding: 0; }
+            #jester-grid-bg {
+                position: absolute; inset: 0;
+                background-image:
+                    linear-gradient(rgba(255,50,50,0.04) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(255,50,50,0.04) 1px, transparent 1px);
+                background-size: 48px 48px;
+                animation: jgridpulse 4s ease-in-out infinite;
+            }
+            @keyframes jgridpulse { 0%,100%{opacity:.4} 50%{opacity:1} }
+            #jester-vignette {
+                position: absolute; inset: 0;
+                background: radial-gradient(ellipse at center, transparent 25%, rgba(0,0,0,0.88) 100%);
+            }
+            #jester-scanline {
+                position: absolute; top: 0; left: 0;
+                width: 100%; height: 3px;
+                background: linear-gradient(90deg, transparent, rgba(255,50,50,0.5), transparent);
+                animation: jscan 3s linear infinite;
+                pointer-events: none;
+            }
+            @keyframes jscan { 0%{top:-3px} 100%{top:100%} }
+            #jester-wrap {
+                position: relative; z-index: 10;
+                width: min(600px, 88vw);
+                margin: 0 auto;
+                font-family: 'Share Tech Mono', 'Courier New', monospace;
+            }
+            .j-fadein { opacity: 0; animation: jfadein 0.4s forwards; }
+            @keyframes jfadein { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+            .j-top-bar { display:flex; align-items:center; gap:12px; margin-bottom:36px; animation-delay:0.05s; }
+            .j-top-line { flex:1; height:1px; background:rgba(255,50,50,0.25); }
+            .j-top-label { font-size:9px; letter-spacing:4px; color:rgba(255,80,80,0.5); white-space:nowrap; }
+            .j-badge { display:inline-flex; align-items:center; gap:10px; border:1px solid rgba(255,50,50,0.35); padding:6px 16px; margin-bottom:28px; animation-delay:0.1s; }
+            .j-dot { width:7px; height:7px; background:#ff3232; border-radius:50%; animation:jblink 1s ease-in-out infinite; }
+            @keyframes jblink { 0%,100%{opacity:1} 50%{opacity:0.15} }
+            .j-badge-text { font-size:9px; letter-spacing:3px; color:#ff6060; }
+            .j-title { font-family:'Orbitron','Share Tech Mono',monospace; font-size:clamp(36px,7vw,56px); font-weight:900; letter-spacing:2px; line-height:0.95; color:#fff; margin-bottom:10px; animation-delay:0.15s; }
+            .j-title em { color:#ff3232; font-style:normal; display:block; }
+            .j-sub { font-size:9px; letter-spacing:4px; color:rgba(255,255,255,0.25); margin-bottom:36px; animation-delay:0.18s; }
+            .j-divider { height:1px; background:linear-gradient(90deg,#ff3232,rgba(255,50,50,0.05)); margin-bottom:32px; animation-delay:0.2s; }
+            .j-rating-row { display:flex; align-items:center; gap:16px; margin-bottom:28px; animation-delay:0.25s; }
+            .j-rating-label { font-size:9px; letter-spacing:3px; color:rgba(255,255,255,0.35); white-space:nowrap; }
+            .j-rating-bar { flex:1; height:3px; background:rgba(255,255,255,0.07); overflow:hidden; }
+            .j-rating-fill { height:100%; width:0; background:linear-gradient(90deg,#ff8080,#ff3232); animation:jfill 1s 0.6s ease-out forwards; }
+            @keyframes jfill { to { width: ${threatPct}%; } }
+            .j-rating-val { font-family:'Orbitron',monospace; font-size:18px; font-weight:700; color:#ff3232; white-space:nowrap; }
+            .j-reason { border-left:2px solid #ff3232; padding:14px 18px; background:rgba(255,50,50,0.05); margin-bottom:28px; animation-delay:0.3s; }
+            .j-reason-label { font-size:8px; letter-spacing:3px; color:rgba(255,80,80,0.45); margin-bottom:8px; }
+            .j-reason-text { font-size:13px; color:rgba(255,255,255,0.65); line-height:1.7; }
+            .j-url-row { display:flex; align-items:center; gap:12px; margin-bottom:36px; animation-delay:0.35s; }
+            .j-url-label { font-size:9px; color:rgba(255,70,70,0.6); letter-spacing:1px; white-space:nowrap; }
+            .j-url-val { font-size:11px; color:rgba(255,255,255,0.25); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+            .j-btns { display:grid; grid-template-columns:1fr 1fr; gap:12px; animation-delay:0.4s; }
+            #jester-back-btn {
+                background:#ff3232; border:none; color:#000;
+                font-family:'Orbitron','Share Tech Mono',monospace;
+                font-size:10px; font-weight:700; letter-spacing:2px;
+                padding:16px 20px; cursor:pointer;
+                clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+                transition:background 0.15s,transform 0.1s;
+            }
+            #jester-back-btn:hover { background:#ff5555; transform:translateY(-1px); }
+            #jester-back-btn:active { transform:translateY(0); }
+            #jester-ignore-btn {
+                background:transparent;
+                border:1px solid rgba(255,255,255,0.12);
+                color:rgba(255,255,255,0.35);
+                font-family:'Share Tech Mono','Courier New',monospace;
+                font-size:10px; letter-spacing:2px;
+                padding:16px 20px; cursor:pointer;
+                transition:border-color 0.15s,color 0.15s;
+                position:relative; overflow:hidden;
+            }
+            #jester-ignore-btn:hover { border-color:rgba(255,255,255,0.25); color:rgba(255,255,255,0.55); }
+            #jester-hold-fill {
+                position:absolute; left:0; top:0;
+                height:100%; width:0;
+                background:rgba(255,255,255,0.07);
+                transition:none;
+            }
+            .j-footer { display:flex; justify-content:space-between; margin-top:20px; animation-delay:0.5s; }
+            .j-footer span { font-size:8px; letter-spacing:2px; color:rgba(255,255,255,0.12); }
+        </style>
 
-    const title     = document.createElement("h1");
-    title.textContent = tl.title;
+        <div id="jester-grid-bg"></div>
+        <div id="jester-vignette"></div>
+        <div id="jester-scanline"></div>
 
-    const threatLine = document.createElement("p");
-    threatLine.textContent = `${tl.threat}: ${rating}/10`;
+        <div id="jester-wrap">
+            <div class="j-top-bar j-fadein">
+                <div class="j-top-line"></div>
+                <div class="j-top-label">JESTER AI // THREAT INTERCEPTED</div>
+                <div class="j-top-line"></div>
+            </div>
 
-    const reasonLine = document.createElement("p");
-    reasonLine.textContent = reason;
+            <div class="j-badge j-fadein">
+                <div class="j-dot"></div>
+                <span class="j-badge-text">${tl.threat.toUpperCase()}</span>
+            </div>
 
-    const goBackBtn = document.createElement("button");
-    goBackBtn.textContent = `← ${tl.button}`;
+            <h1 class="j-title j-fadein">
+                <em>${tl.title.split(' ')[0]}</em>
+                ${tl.title.split(' ').slice(1).join(' ')}
+            </h1>
+            <div class="j-sub j-fadein">${tl.subtitle || 'THIS PAGE HAS BEEN BLOCKED FOR YOUR PROTECTION'}</div>
 
-    const ignoreBtn = document.createElement("button");
-    ignoreBtn.textContent = tl.ignore;
+            <div class="j-divider j-fadein"></div>
 
-    container.append(title, threatLine, reasonLine, goBackBtn, ignoreBtn);
-    overlay.appendChild(container);
+            <div class="j-rating-row j-fadein">
+                <div class="j-rating-label">${tl.threat.toUpperCase()}</div>
+                <div class="j-rating-bar"><div class="j-rating-fill"></div></div>
+                <div class="j-rating-val">${rating} / 10</div>
+            </div>
+
+            <div class="j-reason j-fadein">
+                <div class="j-reason-label">${tl.analysis.toUpperCase()}</div>
+                <div class="j-reason-text">${reason}</div>
+            </div>
+
+            <div class="j-url-row j-fadein">
+                <div class="j-url-label">⚠ BLOCKED</div>
+                <div class="j-url-val">${blockedUrl}</div>
+            </div>
+
+            <div class="j-btns j-fadein">
+                <button id="jester-back-btn">← ${tl.button.toUpperCase()}</button>
+                <button id="jester-ignore-btn">
+                    <div id="jester-hold-fill"></div>
+                    ${tl.ignore.toUpperCase()}
+                </button>
+            </div>
+
+            <div class="j-footer j-fadein">
+                <span>OPENPHISH + GEMINI 2.5 FLASH</span>
+                <span>JESTER AI v1.2</span>
+            </div>
+        </div>
+    `;
+
     (document.body || document.documentElement).appendChild(overlay);
 
-    goBackBtn.onclick = () => window.history.back();
+    document.getElementById("jester-back-btn").onclick = () => window.history.back();
 
-    let holdTimer;
-    let isHolding = false;
+    const ignoreBtn = document.getElementById("jester-ignore-btn");
+    const holdFill  = document.getElementById("jester-hold-fill");
+    let holdTimer, isHolding = false;
 
     ignoreBtn.onmousedown = () => {
         isHolding = true;
-        ignoreBtn.textContent = tl.holding;
+        holdFill.style.transition = "width 2s linear";
+        holdFill.style.width = "100%";
         holdTimer = setTimeout(() => {
             if (isHolding) {
                 chrome.storage.local.get({ userWhitelist: [] }, (res) => {
@@ -99,7 +236,8 @@ function blockSite(reason, rating) {
     ignoreBtn.onmouseup = ignoreBtn.onmouseleave = () => {
         clearTimeout(holdTimer);
         isHolding = false;
-        ignoreBtn.textContent = tl.ignore;
+        holdFill.style.transition = "width 0.2s";
+        holdFill.style.width = "0";
     };
 }
 
@@ -118,7 +256,6 @@ async function checkWayback(hostname) {
         const cdxUrl = `https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(hostname)}&output=json&limit=1&fl=timestamp&from=19960101&fastLatest=true`;
         const earliest = await fetch(cdxUrl).then(r => r.json());
 
-        const countUrl = `https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(hostname)}/*&output=json&limit=1&fl=timestamp&matchType=domain`;
         const countRes = await fetch(
             `https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(hostname)}/*&output=json&limit=0&matchType=domain`
         ).then(r => r.text());
@@ -147,6 +284,31 @@ async function checkWayback(hostname) {
     }
 }
 
+// ── Brand detection: only check title, headings, and form labels ──
+// NOT the full page body — avoids false positives on Wikipedia, blogs, etc.
+function detectBrandInContext() {
+    const brandHints = ["google", "paypal", "facebook", "microsoft"];
+    const brandDomainMap = {
+        google: "google.com", paypal: "paypal.com",
+        facebook: "facebook.com", microsoft: "microsoft.com"
+    };
+
+    const searchScope = [
+        document.title || "",
+        ...Array.from(document.querySelectorAll('h1, h2, h3, label, .login, #login, form, [class*="login"], [id*="login"], [class*="signin"], [id*="signin"]'))
+            .map(el => el.innerText || el.textContent || "")
+    ].join(" ").toLowerCase();
+
+    const detectedBrand = brandHints.find(b => searchScope.includes(b));
+    if (!detectedBrand) return { detectedBrand: null, domainMismatch: false };
+
+    const hostname = window.location.hostname.toLowerCase();
+    const expectedDomain = brandDomainMap[detectedBrand];
+    const domainMismatch = !matchesDomain(hostname, expectedDomain);
+
+    return { detectedBrand, domainMismatch };
+}
+
 chrome.storage.local.get({
     userWhitelist: [],
     isJesterActivated: true,
@@ -170,8 +332,6 @@ chrome.storage.local.get({
     targetLang = languageMap[resolvedLang] || 'English';
 
     if (!isActive) return;
-
-    const isSuspiciousURL = checkRegex(window.location.href);
 
     const isSafe =
         builtInWhiteList.some(site => matchesDomain(currentHost, site)) ||
@@ -201,19 +361,9 @@ chrome.storage.local.get({
         return;
     }
 
-    const inputs        = Array.from(document.querySelectorAll('input, textarea'));
-    const pageText      = document.body.innerText.toLowerCase();
-    const brandHints    = ["google", "paypal", "facebook", "microsoft"];
-    const detectedBrand = brandHints.find(b => pageText.includes(b));
-    const hostname      = window.location.hostname.toLowerCase();
-
-    const brandDomainMap = {
-        google: "google.com", paypal: "paypal.com",
-        facebook: "facebook.com", microsoft: "microsoft.com"
-    };
-
-    const expectedDomain = detectedBrand ? brandDomainMap[detectedBrand] : null;
-    const domainMismatch = expectedDomain ? !matchesDomain(hostname, expectedDomain) : false;
+    const inputs = Array.from(document.querySelectorAll('input, textarea'));
+    const { detectedBrand, domainMismatch } = detectBrandInContext();
+    const hostname = window.location.hostname.toLowerCase();
 
     const headers = Array.from(document.querySelectorAll('h1, h2'))
         .map(el => el.innerText.trim()).filter(Boolean);
@@ -221,14 +371,14 @@ chrome.storage.local.get({
         .map(el => el.innerText.trim()).filter(Boolean).slice(0, 10);
 
     const data = {
-        hasLogin:     inputs.some(i => i.type === "password"),
-        inputCount:   inputs.length,
-        textInputs:   inputs.filter(i => i.type === "text" || i.type === "email").length,
-        brandMention: detectedBrand || null,
+        hasLogin:       inputs.some(i => i.type === "password"),
+        inputCount:     inputs.length,
+        textInputs:     inputs.filter(i => i.type === "text" || i.type === "email").length,
+        brandMention:   detectedBrand || null,
         domainMismatch: domainMismatch || false,
-        headers: headers.length ? headers : ["None"],
-        buttons: buttons.length ? buttons : ["None"],
-        url: window.location.href
+        headers:        headers.length ? headers : ["None"],
+        buttons:        buttons.length ? buttons : ["None"],
+        url:            window.location.href
     };
 
     chrome.storage.local.get("openPhishList", (res) => {
@@ -255,7 +405,7 @@ chrome.storage.local.get({
         const looksFormHeavy = data.inputCount >= 2 || data.textInputs >= 2;
         const cfg            = sensitivityConfig[jesterSensitivity] || sensitivityConfig.medium;
 
-        if (!suspicious && !hasLogin && !looksFormHeavy) {
+        if (!suspicious && !hasLogin && !looksFormHeavy && !domainMismatch) {
             checkSafety({ ...data, mode: "light" });
             return;
         }
@@ -312,16 +462,18 @@ Total Inputs: ${pageData.inputCount}
 Text Inputs: ${pageData.textInputs}
 
 Rules:
-- If Scan Mode is "light", be fast but cautious. Assume unknown = slightly suspicious.
+- If Scan Mode is "light", be lenient. Only flag obvious phishing.
 - If Scan Mode is "deep", be strict and detailed.
-- Multiple input fields increase suspicion
+- Multiple input fields increase suspicion only if combined with other signals
 - Pages asking for user data without clear purpose are suspicious
-- If a known brand is mentioned but URL does not match → HIGH RISK
+- If a known brand is mentioned in headers/forms but URL does not match → HIGH RISK
 - If Domain Mismatch is true → HIGH RISK
+- Educational, reference, or informational pages mentioning brands are NOT suspicious
 
 CRITICAL:
 - Login form + suspicious URL = HIGH RISK
-- Brand impersonation = HIGH RISK
+- Brand impersonation in page title or login form = HIGH RISK
+- A page merely referencing or discussing a brand is NOT phishing
 
 Respond ONLY JSON:
 {"status":"SAFE" or "DANGER","rating":1-10,"reason":"short explanation in ${targetLang}"}`;
@@ -346,9 +498,9 @@ Respond ONLY JSON:
         const airesponse = result?.candidates?.[0]?.content?.parts?.[0]?.text;
         if (!airesponse) throw new Error("Empty or malformed AI response");
 
-        const jsonMatch    = airesponse.match(/\{[\s\S]*\}/);
+        const jsonMatch     = airesponse.match(/\{[\s\S]*\}/);
         const cleanresponse = jsonMatch ? jsonMatch[0] : airesponse.replace(/```json|```/g, "").trim();
-        const verdict      = JSON.parse(cleanresponse);
+        const verdict       = JSON.parse(cleanresponse);
 
         getTabId().then(tabId => {
             chrome.storage.local.set({
