@@ -207,9 +207,9 @@
   }
 
   .service-cards {
-    display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 16px 0;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 16px 0;
   }
-  @media (max-width: 520px) { .service-cards { grid-template-columns: 1fr; } }
+  @media (max-width: 620px) { .service-cards { grid-template-columns: 1fr; } }
   .service-card {
     background: var(--surface); border: 1px solid var(--border-p);
     padding: 20px; position: relative; overflow: hidden;
@@ -373,7 +373,7 @@
         <span class="section-num">04 //</span>
         <span class="section-title">Third-Party Services</span>
       </div>
-      <p>Jester AI communicates with exactly two external services. No other external connections are made.</p>
+      <p>Jester AI communicates with exactly three external services. No other external connections are made.</p>
       <div class="service-cards">
         <div class="service-card">
           <div class="service-name">Google Gemini API</div>
@@ -384,6 +384,11 @@
           <div class="service-name">OpenPhish Feed</div>
           <div class="service-desc">A public list of known phishing URLs, fetched from GitHub every 12 hours and stored locally in your browser for fast matching.</div>
           <a href="https://openphish.com" target="_blank" class="service-link">openphish.com →</a>
+        </div>
+        <div class="service-card">
+          <div class="service-name">Wayback Machine CDX API</div>
+          <div class="service-desc">When a page scores 5/10 or higher, the domain is checked against the Internet Archive's CDX API to determine how old and established it is. No personal data is sent — only the domain name.</div>
+          <a href="https://archive.org/help/wayback_api.php" target="_blank" class="service-link">archive.org →</a>
         </div>
       </div>
     </section>
