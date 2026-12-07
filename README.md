@@ -1,118 +1,90 @@
-<div align="center">
-  <img src="icon128.png" width="90" />
-  <h1>Jester AI</h1>
-  <p>AI-powered phishing detection for Chrome</p>
+<p align="center"><img src="brand/github-social-1280x640.png" alt="Jester AI: fake logins, stopped before they load" width="720"></p>
 
-  <p>
-    <img src="https://img.shields.io/badge/Manifest-V3-00ff88?style=flat-square&labelColor=111" />
-    <img src="https://img.shields.io/badge/AI-Gemini%202.5%20Flash-00ff88?style=flat-square&labelColor=111" />
-    <img src="https://img.shields.io/badge/Version-1.2-00ff88?style=flat-square&labelColor=111" />
-    <img src="https://img.shields.io/badge/License-MIT-00ff88?style=flat-square&labelColor=111" />
-  </p>
+<p align="center">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-8A6BFF">
+  <img alt="Manifest V3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-FFC247">
+  <img alt="No server, no account" src="https://img.shields.io/badge/no%20server-no%20account-3DDC97">
+  <img alt="Languages" src="https://img.shields.io/badge/languages-EN%20%C2%B7%20AZ%20%C2%B7%20RU%20%C2%B7%20TR-8A6BFF">
+</p>
 
-  <p>
-    <a href="https://chromewebstore.google.com/detail/jester-ai/bojbcacchglklklhhahjohmpffkdoolp">Chrome Web Store</a> ·
-    <a href="https://www.youtube.com/watch?v=XP2o6ucFMFQ">Demo</a> ·
-    <a href="https://jamallyemin.github.io/JesterAI/privacy-policy.html">Privacy Policy</a> ·
-    <a href="https://jamallyemin.github.io/JesterAI/welcome.html">Welcome Page</a>
-  </p>
-</div>
+**Jester AI** is a free, open-source Chrome extension that stops phishing pages before they can steal your login. It checks every address as you browse, blocks known and lookalike fake sites before they load, and shows in plain language *why* a page was flagged. There is no account and no server: the checks run in your browser.
 
----
+<p align="center"><img src="store/images/screenshot-1-block.png" alt="The block page, explaining why a page was stopped" width="640"></p>
 
-Jester AI is a Chrome extension that scans every page you visit for phishing attempts using Google Gemini. It blocks malicious sites before you interact with them — no manual checking, no pop-up fatigue.
+## What it does
 
-## How it works
+- **Blocks before the page loads.** Known phishing addresses (OpenPhish, Phishing Army, optional URLhaus) and lookalike addresses such as `paypa1-secure-login.xyz` never get to run.
+- **Explains every decision.** Each block and warning lists the signals behind it: copycat names, look-alike letters from other alphabets, brand names in the wrong place, login forms that send your data elsewhere, pressure wording, brand-new domains, and mismatched logos.
+- **Password reuse guard (opt-in).** Warns you if you type a password from a trusted site into a different site. Only a slow, salted fingerprint is stored, never the password.
+- **Webmail link checks.** Hover a link in Gmail, Outlook or Yahoo Mail to see where it really goes. Clicks on known phishing links are stopped.
+- **Optional AI second opinion.** With your own free Gemini key, doubtful pages get a second look. Page text is treated as untrusted, so a fake page cannot tell the AI to call it safe.
+- **Stays out of your way.** Time-limited "Open anyway" with one-click undo, your own trusted and blocked lists, and a weekly summary with a shareable card.
+- **Four languages**, light and dark themes: English, Azərbaycan, Русский, Türkçe.
 
-Detection runs in two layers on every page load.
+<p align="center">
+  <img src="store/images/screenshot-2-verdicts.png" alt="Safe, careful and blocked verdicts" width="430">
+  <img src="store/images/screenshot-4-week.png" alt="Weekly activity chart" width="430">
+</p>
 
-**Layer 1 — Static analysis** (`content.js`) checks the URL against regex patterns for known phishing signals, detects login forms and brand impersonation, and cross-references the page against the OpenPhish live feed which is synced every 12 hours. Form inputs are quarantined during scanning to prevent premature submission.
+## Install
 
-**Layer 2 — AI analysis** (`background.js`) sends DOM metadata to Gemini 2.5 Flash. The model checks whether the page visually mimics a known brand on a mismatched domain and returns a JSON verdict with a status, a 1–10 threat rating, and a short reason.
+**From source (today):**
 
-If the rating hits 4/10 or above, Jester injects a full-screen block page. You can hold the ignore button for 2 seconds to override and whitelist the domain.
+1. Download this repository (green **Code** button, then **Download ZIP**) and unzip it.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the unzipped folder.
 
-## Features
+A Chrome Web Store link will be added here once the listing is live.
 
-- Gemini 2.5 Flash for real-time AI threat analysis
-- OpenPhish integration — 50,000+ known phishing URLs, updated every 12h
-- Three sensitivity levels (Low / Medium / High) with different block thresholds
-- Multilingual block page — English, Azerbaijani, Russian, Turkish
-- Quarantine mode — disables form inputs while scanning
-- User whitelist — permanently trust a domain with a 2-second hold
-- Desktop notifications for high-risk detections
-- Wayback Machine domain age check — flags newly registered domains that have little to no history
-- Bring your own API key — no shared quota, no central server
-- On/Off toggle to pause protection without uninstalling
+To try it safely, serve the harmless demo pages: `python3 -m http.server 8765 --directory demo`, then open `http://localhost:8765`.
 
-## Installation
+## Privacy
 
-**From the Chrome Web Store** (recommended)
+Everything Jester can send off your device, and when:
 
-[Install Jester AI](https://chromewebstore.google.com/detail/jester-ai/bojbcacchglklklhhahjohmpffkdoolp)
+| Service | When | What it gets |
+| --- | --- | --- |
+| OpenPhish and other lists | Every 12 hours | A request to download a public list. Matching happens on your device. |
+| Brand websites (for icons) | About every 14 days, and when you open a login page | Ordinary image requests, to compare icons locally. |
+| rdap.org (optional) | Doubtful pages | The domain name, to look up its registration date. |
+| Google Gemini (optional, off until you add a key) | Doubtful pages | Address, title, headings, button labels and a few yes/no facts, with your own key. Screenshots only if you turn them on. |
 
-**Manual / developer mode**
+No analytics, no ads, no tracking, and nothing you type is ever read or sent. Your Gemini key is stored unencrypted in Chrome's extension storage, so use a key meant for this. Full details are in [`docs/privacy-policy.html`](docs/privacy-policy.html).
 
-You'll need a free [Gemini API key](https://aistudio.google.com/app/apikey) from Google AI Studio.
+## How it decides
 
-```bash
-git clone https://github.com/jamallyemin/JesterAI.git
-cd JesterAI
+Signals are combined with a noisy-OR into a 0 to 100 risk score ([`lib/engine.js`](lib/engine.js)). Thresholds per sensitivity are in [`lib/shared.js`](lib/shared.js). `urlSignals` runs before the page loads, `pageSignals` after, and the AI and icon checks add evidence only when it is needed.
+
+Heuristics can be evaded by a determined attacker. Jester is one layer of protection, not a guarantee. Keep using unique passwords and two-step verification.
+
+## Project layout
+
+| Path | Role |
+| --- | --- |
+| `background.js` | Service worker: lists, pre-navigation blocking, analysis pipeline, Gemini, password fingerprints |
+| `content.js`, `mail.js` | Page scanner and submit guards; webmail link checker |
+| `lib/` | Detection engine, settings and trust rules, translations, in-page UI |
+| `popup.*`, `options.*`, `blocked.*`, `ui.css` | The interface |
+| `demo/` | Harmless pages that trigger each state |
+| `tests/` | Unit, corpus, UI and end-to-end tests |
+| `store/`, `brand/`, `video/` | Web Store assets, logo and brand files, the demo video (a pure-CSS animation) |
+
+## Development
+
+```
+node tests/engine.test.js       # unit tests
+node tests/corpus.test.js       # false positives and recall per sensitivity (you can pass your own URL lists)
+python3 tests/ui-smoke.py       # every page in headless Chromium with a mocked chrome API
+python3 tests/e2e.py            # loads the real extension and drives the demo pages
+python3 scripts/package-extension.py    # builds the Web Store zip
 ```
 
-Then go to `chrome://extensions`, enable Developer Mode, click **Load unpacked**, and select the folder. After loading, click the extension icon → ⋮ → paste your API key → Save.
-
-## Project structure
-
-```
-JesterAI/
-├── manifest.json         # MV3 config
-├── background.js         # Service worker — Gemini calls, OpenPhish sync
-├── content.js            # DOM scanner — quarantine, block page, regex checks
-├── popup.html/js         # Extension popup
-├── options.js            # Settings page
-├── welcome.html          # Shown on first install
-├── privacy-policy.html   # Hosted at jamallyemin.github.io/JesterAI
-├── prompts.json          # AI prompt templates
-└── icon128.png
-```
-
-## Configuration
-
-| Setting | Description |
-|---|---|
-| API Key | Your Gemini key, Base64-encoded in `chrome.storage.local` |
-| Sensitivity | Controls the block rating threshold and login-form behavior |
-| Whitelist | Domains that skip all scanning |
-| Language | Auto-detected from browser, or set manually |
-| Power switch | Disables scanning without uninstalling |
-
-## AI prompt structure
-
-Each request to Gemini includes the page URL, extracted headings and button labels, whether a login form is present, whether a known brand appears on a mismatched domain, and the scan mode (`light` for ordinary pages, `deep` for suspicious ones).
-
-The model is instructed to respond only in JSON:
-
-```json
-{
-  "status": "DANGER",
-  "rating": 8,
-  "reason": "Page mimics PayPal login but is hosted on a random domain."
-}
-```
-
-## Built with
-
-- [Chrome Extensions Manifest V3](https://developer.chrome.com/docs/extensions/mv3/)
-- [Google Gemini 2.5 Flash](https://ai.google.dev/)
-- [OpenPhish](https://openphish.com/)
-- [Wayback Machine CDX API](https://archive.org/help/wayback_api.php)
-- Vanilla JS — no build tools, no dependencies
+The Python tests need `pip install playwright && playwright install chromium`.
 
 ## Contributing
 
-PRs are welcome. For anything significant, open an issue first.
+Bug reports and pull requests are welcome. If Jester wrongly flags a legitimate site, the **False positive** issue template asks for exactly what is needed (the site and which signals fired, never your browsing history). Good first contributions: more brands and public-suffix entries in `lib/engine.js`, more test URLs in `tests/corpus.test.js`, and translations.
 
 ## License
 
-MIT © [jamallyemin](https://github.com/jamallyemin)
+[MIT](LICENSE). Free to use, change and share.
